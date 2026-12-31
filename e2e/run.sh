@@ -17,6 +17,8 @@ trap 'adb logcat -d > "$out/logcat.txt" || true; adb exec-out screencap -p > "$o
 
 adb root
 adb wait-for-device
+# A slow emulator's own launcher can freeze and cover the app with a dialog.
+adb shell settings put global hide_error_dialogs 1
 adb shell settings put global auto_time 0
 adb shell settings put global auto_time_zone 0
 adb uninstall com.vageshwar.replog || true
