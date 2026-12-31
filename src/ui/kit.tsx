@@ -50,7 +50,7 @@ export function Field({ label, suffix, ...input }: TextInputProps & { label: str
     <View style={{ flex: 1, gap: 4 }}>
       <Muted>{label}</Muted>
       <View style={s.field}>
-        <TextInput accessibilityLabel={label} placeholderTextColor={C.muted} {...input} style={s.input} />
+        <TextInput testID={label} accessibilityLabel={label} placeholderTextColor={C.muted} {...input} style={s.input} />
         {suffix ? <Muted>{suffix}</Muted> : null}
       </View>
     </View>

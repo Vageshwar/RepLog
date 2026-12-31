@@ -42,3 +42,7 @@ yarn-error.*
 # @generated expo skills start
 .claude/skills/expo-sqlite
 # @generated expo skills end
+
+# test output
+/e2e-output
+*.apk

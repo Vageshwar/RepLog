@@ -34,7 +34,7 @@ export default function Settings() {
       <Card>
         <Row between>
           <H2>Evening reminder</H2>
-          <Switch accessibilityLabel="Evening reminder" value={reminder.enabled} onValueChange={toggle} trackColor={{ true: C.blue }} />
+          <Switch testID="reminder-switch" accessibilityLabel="Evening reminder" value={reminder.enabled} onValueChange={toggle} trackColor={{ true: C.blue }} />
         </Row>
         <Muted>You only hear about what is missing that day. No message if everything is logged.</Muted>
         {blocked ? <Body style={{ color: C.red }}>Notifications are blocked. Allow them for RepLog in your phone settings.</Body> : null}

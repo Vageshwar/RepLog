@@ -1,0 +1,14 @@
+# Tuesday morning, same install: Monday's log is still there and today is cardio.
+appId: com.vageshwar.replog
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Log cardio
+    timeout: 60000
+- tapOn: Log cardio
+- assertVisible: 30 minutes of cardio done
+- tapOn: Progress
+- assertVisible: 2 of 6 sessions this week
+- takeScreenshot: progress
+# Leave the app in the background, not stopped, as a person would.
+- pressKey: Home

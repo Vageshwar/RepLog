@@ -1,0 +1,52 @@
+# Monday morning, fresh install: set up, log a set and the waist, turn reminders on.
+appId: com.vageshwar.replog
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Set up your training
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: Now
+    centerElement: true
+- tapOn:
+    id: Now
+- inputText: "80"
+- hideKeyboard
+- scrollUntilVisible:
+    element: Build my week
+- tapOn: Build my week
+- extendedWaitUntil:
+    visible: Measure today
+    timeout: 20000
+- assertVisible: Push
+- tapOn:
+    id: Waist
+- inputText: "88"
+- hideKeyboard
+- tapOn: Save Waist
+- extendedWaitUntil:
+    notVisible: Measure today
+    timeout: 10000
+- tapOn:
+    id: Weight, kg
+    index: 0
+- inputText: "40"
+- tapOn:
+    id: Reps
+    index: 0
+- inputText: "10"
+- hideKeyboard
+- tapOn:
+    text: Log set
+    index: 0
+- assertVisible: 40 kilos for 10 reps.*
+- takeScreenshot: today
+- tapOn: Settings
+- tapOn:
+    id: reminder-switch
+- assertVisible:
+    id: reminder-switch
+    checked: true
+- takeScreenshot: settings

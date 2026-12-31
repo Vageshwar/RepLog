@@ -12,6 +12,12 @@ No account, no server and no AI. Everything is stored on the phone, and the insi
 - **Insights:** when to add weight, stalled lifts, flat or too-fast weight change, projected goal date, missed muscles
 - **Reminder:** one evening notification that names only what is missing. Each measurement has its own schedule.
 
+## Install it
+
+On an Android phone, download the APK from [the latest release](https://github.com/Vageshwar/RepLog/releases/latest) and open it. Android will ask you to allow installs from your browser.
+
+Every push to `main` is built and tested on an Android emulator, including the evening reminder. To publish a new release, raise `version` in `app.json` and push.
+
 ## Run it
 
 ```sh
