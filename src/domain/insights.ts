@@ -1,5 +1,5 @@
 import { addDays, daysBetween, pretty, weekdayIndex } from './dates';
-import type { CardioLog, Exercise, MetricLog, Muscle, Plan, Profile, SetLog } from './types';
+import type { CardioLog, Exercise, MealLog, MetricLog, Muscle, Plan, Profile, SetLog } from './types';
 
 export type Insight = { id: string; tone: 'good' | 'nudge' | 'warn'; title: string; body: string };
 
@@ -10,6 +10,8 @@ export type InsightInput = {
   sets: SetLog[];
   cardio: CardioLog[];
   metrics: MetricLog[];
+  meals: MealLog[];
+  proteinTarget: number;
   exercise: (id: string) => Exercise | undefined;
 };
 
@@ -127,6 +129,22 @@ function neglectedMuscle({ sets, plan, exercise, today }: InsightInput): Insight
   }];
 }
 
+/** Judged on days with food logged, and never on today, which isn't over yet. */
+function proteinInsight({ meals, proteinTarget, today }: InsightInput): Insight[] {
+  const perDay = new Map<string, number>();
+  for (const m of meals) {
+    const age = daysBetween(m.date, today);
+    if (age >= 1 && age <= 7) perDay.set(m.date, (perDay.get(m.date) ?? 0) + m.protein);
+  }
+  if (perDay.size < 3 || proteinTarget <= 0) return [];
+  const average = Math.round(mean([...perDay.values()]));
+  if (average >= proteinTarget * 0.8) return [];
+  return [{
+    id: 'protein-low', tone: 'nudge', title: `Protein is averaging ${average} g`,
+    body: `Your target is ${proteinTarget} g a day. One more protein-rich meal or a scoop of powder closes most of a gap like this.`,
+  }];
+}
+
 export function weekProgress(
   { today, plan, sets, cardio }: Pick<InsightInput, 'today' | 'plan' | 'sets' | 'cardio'>,
 ) {
@@ -138,7 +156,7 @@ export function weekProgress(
 }
 
 export function getInsights(input: InsightInput): Insight[] {
-  const out = [...weightInsights(input), ...liftInsights(input), ...neglectedMuscle(input)];
+  const out = [...weightInsights(input), ...liftInsights(input), ...neglectedMuscle(input), ...proteinInsight(input)];
   const { done, planned } = weekProgress(input);
   if (planned > 0 && done >= planned) {
     out.unshift({ id: 'week-done', tone: 'good', title: 'Full week done', body: `All ${planned} planned sessions logged.` });

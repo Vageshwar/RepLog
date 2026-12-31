@@ -80,6 +80,53 @@ export function Choices<T extends string | number>({
   );
 }
 
+function StepButton({ sign, a11y, disabled, onPress }: { sign: string; a11y: string; disabled: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={{ width: 38, height: 48, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}>
+      <Text style={{ fontSize: 22, fontWeight: '700', color: C.blue }}>{sign}</Text>
+    </Pressable>
+  );
+}
+
+export function Stepper({
+  label, value, step = 1, min, max, onChange,
+}: { label: string; value: number; step?: number; min: number; max: number; onChange: (value: number) => void }) {
+  const set = (next: number) => onChange(Math.min(max, Math.max(min, next)));
+  return (
+    <View style={{ alignItems: 'center' }}>
+      <Muted>{label}</Muted>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <StepButton sign="−" a11y={`Less ${label.toLowerCase()}`} disabled={value <= min} onPress={() => set(value - step)} />
+        <Text style={[s.body, { minWidth: 24, textAlign: 'center', fontWeight: '700' }]}>{value}</Text>
+        <StepButton sign="+" a11y={`More ${label.toLowerCase()}`} disabled={value >= max} onPress={() => set(value + step)} />
+      </View>
+    </View>
+  );
+}
+
+export function Chips<T extends string>({ value, options, onChange }: { value: T; options: { id: T; label: string }[]; onChange: (id: T) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} accessibilityRole="radiogroup">
+      {options.map((o) => (
+        <Pressable
+          key={o.id}
+          accessibilityRole="radio"
+          accessibilityState={{ checked: o.id === value }}
+          onPress={() => onChange(o.id)}
+          style={[s.chip, o.id === value && { borderColor: C.blue, backgroundColor: '#E8EEFB' }]}>
+          <Text style={s.body}>{o.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 /** Reads what people really type: "62.5", "62,5", " 62 ". Null when it isn't a positive number. */
 export function parseNumber(text: string): number | null {
   const clean = text.trim().replace(',', '.');
@@ -99,5 +146,6 @@ const s = StyleSheet.create({
   buttonText: { fontSize: 16, fontWeight: '700' },
   field: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingHorizontal: 12, backgroundColor: C.card },
   input: { flex: 1, minWidth: 0, height: 46, fontSize: 17, color: C.ink },
+  chip: { minHeight: 44, justifyContent: 'center', borderWidth: 1.5, borderColor: C.line, borderRadius: 8, paddingHorizontal: 12, backgroundColor: C.card },
   choice: { borderWidth: 1.5, borderColor: C.line, borderRadius: 8, padding: 12, backgroundColor: C.card },
 });

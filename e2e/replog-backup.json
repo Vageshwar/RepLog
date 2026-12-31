@@ -1,0 +1,47 @@
+{
+  "app": "replog",
+  "version": 2,
+  "tables": {
+    "kv": [
+      {
+        "key": "profile",
+        "value": "{\"name\": \"Test\", \"goal\": \"muscle\", \"split\": \"ppl\", \"equipment\": \"gym\", \"heightCm\": 170, \"startWeightKg\": 70, \"goalWeightKg\": null, \"goalDate\": null}"
+      }
+    ],
+    "plan_version": [
+      {
+        "from_date": "2027-01-01",
+        "days": "[{\"kind\": \"lift\", \"name\": \"Pull\", \"exercises\": [{\"exerciseId\": \"Pullups\", \"sets\": 3, \"repMin\": 8, \"repMax\": 12}]}, {\"kind\": \"lift\", \"name\": \"Pull\", \"exercises\": [{\"exerciseId\": \"Pullups\", \"sets\": 3, \"repMin\": 8, \"repMax\": 12}]}, {\"kind\": \"lift\", \"name\": \"Pull\", \"exercises\": [{\"exerciseId\": \"Pullups\", \"sets\": 3, \"repMin\": 8, \"repMax\": 12}]}, {\"kind\": \"lift\", \"name\": \"Pull\", \"exercises\": [{\"exerciseId\": \"Pullups\", \"sets\": 3, \"repMin\": 8, \"repMax\": 12}]}, {\"kind\": \"lift\", \"name\": \"Pull\", \"exercises\": [{\"exerciseId\": \"Pullups\", \"sets\": 3, \"repMin\": 8, \"repMax\": 12}]}, {\"kind\": \"lift\", \"name\": \"Pull\", \"exercises\": [{\"exerciseId\": \"Pullups\", \"sets\": 3, \"repMin\": 8, \"repMax\": 12}]}, {\"kind\": \"lift\", \"name\": \"Pull\", \"exercises\": [{\"exerciseId\": \"Pullups\", \"sets\": 3, \"repMin\": 8, \"repMax\": 12}]}]"
+      }
+    ],
+    "swap": [],
+    "set_log": [
+      {
+        "id": 1,
+        "date": "2027-01-05",
+        "exercise_id": "Pullups",
+        "weight_kg": 5,
+        "reps": 8
+      }
+    ],
+    "cardio_log": [],
+    "metric_log": [
+      {
+        "date": "2027-01-05",
+        "metric": "weight",
+        "value": 70
+      }
+    ],
+    "food": [
+      {
+        "id": 1,
+        "name": "Paneer",
+        "unit": "g",
+        "per": 100,
+        "kcal": 300,
+        "protein": 18
+      }
+    ],
+    "meal_log": []
+  }
+}

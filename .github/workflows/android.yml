@@ -64,6 +64,10 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: apk
+      - name: Get the first release, to test updating from it
+        run: gh release download v0.1.0 --pattern '*.apk' --output old.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Install Maestro
         run: |
           curl -fsSL -o maestro.zip https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
@@ -81,7 +85,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: ./e2e/run.sh replog.apk
+          script: ./e2e/run.sh replog.apk old.apk
       - uses: actions/upload-artifact@v7
         if: always()
         with:

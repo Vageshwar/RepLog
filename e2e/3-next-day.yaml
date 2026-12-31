@@ -1,4 +1,4 @@
-# Tuesday morning, same install: Monday's log is still there and today is cardio.
+# Tuesday: Monday's log is still there, the swap is over, and today is cardio.
 appId: com.vageshwar.replog
 ---
 - launchApp
@@ -7,6 +7,9 @@ appId: com.vageshwar.replog
     timeout: 60000
 - tapOn: Log cardio
 - assertVisible: 30 minutes of cardio done
+- tapOn: Previous day
+- assertVisible: 40 kilos for 10 reps.*
+- tapOn: Back to today
 - tapOn: Progress
 - assertVisible: 2 of 6 sessions this week
 - takeScreenshot: progress

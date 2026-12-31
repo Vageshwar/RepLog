@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# End-to-end test on an Android emulator: ./e2e/run.sh path/to/app.apk
+# End-to-end test on an Android emulator: ./e2e/run.sh new.apk old.apk
+# old.apk is version 0.1.0, so every run also proves that updating keeps people's logs.
 # Moves the device clock, so never point it at a real phone.
 set -euo pipefail
 apk=$1
+old=$2
 out=${E2E_OUTPUT:-e2e-output}
 mkdir -p "$out"
 here=$(cd "$(dirname "$0")" && pwd)
@@ -17,24 +19,35 @@ adb root
 adb wait-for-device
 adb shell settings put global auto_time 0
 adb shell settings put global auto_time_zone 0
-adb install -r "$apk"
+adb uninstall com.vageshwar.replog || true
+adb install "$old"
+
+flow() { maestro test --test-output-dir "$out" "$here/$1.yaml"; }
 
 clock 010409002027.00   # Monday 4 January 2027, 09:00
-maestro test --test-output-dir "$out" "$here/1-first-day.yaml"
+flow 1-old-version
+adb install -r "$apk"
+flow 2-after-update
 
 clock 010509002027.00   # Tuesday, 09:00
-maestro test --test-output-dir "$out" "$here/2-next-day.yaml"
+flow 3-next-day
 
-# Cardio is logged and waist isn't due, so tonight's reminder must name weight alone.
+# Cardio is logged and waist isn't due. Food and water were used yesterday, not today.
+expected='Not logged yet: weight, food and water.'
 clock 010520592027.40   # Tuesday, 20:59:40
 echo 'Waiting for the 21:00 reminder'
 for _ in $(seq 60); do
-  if adb shell dumpsys notification --noredact | grep -F 'Not logged yet: weight.'; then
-    echo 'Reminder arrived with the right text'
-    exit 0
-  fi
+  if adb shell dumpsys notification --noredact | grep -F "$expected"; then arrived=1; break; fi
   sleep 5
 done
-echo 'The reminder never arrived'
-adb shell dumpsys alarm | grep -A3 com.vageshwar.replog || true
-exit 1
+if [[ -z ${arrived:-} ]]; then
+  echo 'The reminder never arrived'
+  adb shell dumpsys alarm | grep -A3 com.vageshwar.replog || true
+  exit 1
+fi
+echo 'Reminder arrived with the right text'
+
+adb push "$here/replog-backup.json" /sdcard/Download/replog-backup.json
+flow 4-backup
+flow 5-fresh-install
+echo 'All end-to-end tests passed'

@@ -1,5 +1,5 @@
 import { EQUIPMENT, GOALS, SPLITS, STAPLES } from './options';
-import type { EquipmentId, Exercise, GoalId, Muscle, Plan, PlanDay, SplitId } from './types';
+import type { EquipmentId, Exercise, GoalId, Muscle, Plan, PlanDay, PlannedExercise, PlanVersion, SplitId, Swap } from './types';
 
 /** Which weekdays (0 = Monday) hold the lifting days, by how many there are. */
 const LIFT_DAYS: Record<number, number[]> = {
@@ -56,4 +56,23 @@ export function buildPlan(
     }
   }
   return week;
+}
+
+/** The plan that applied on a date: the newest version that had started by then. */
+export function planOn(versions: PlanVersion[], date: string): Plan | null {
+  const started = versions.filter((v) => v.from <= date);
+  // A day before the first plan falls back to that first plan.
+  const pick = started.length > 0
+    ? started.reduce((a, b) => (b.from > a.from ? b : a))
+    : versions.reduce<PlanVersion | null>((a, b) => (a === null || b.from < a.from ? b : a), null);
+  return pick?.plan ?? null;
+}
+
+/** The planned exercises for a day, with that day's stand-ins applied. */
+export function withSwaps(exercises: PlannedExercise[], swaps: Swap[], date: string) {
+  return exercises.map((e) => ({
+    ...e,
+    plannedId: e.exerciseId,
+    exerciseId: swaps.find((s) => s.date === date && s.plannedId === e.exerciseId)?.exerciseId ?? e.exerciseId,
+  }));
 }

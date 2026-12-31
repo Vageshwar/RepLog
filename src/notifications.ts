@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { fromKey, toKey } from '@/domain/dates';
 import { planReminders } from '@/domain/reminders';
-import type { CardioLog, MetricLog, MetricSchedule, Plan, ReminderSettings, SetLog } from '@/domain/types';
+import type { CardioLog, MealLog, MetricLog, MetricSchedule, PlanVersion, ReminderSettings, SetLog } from '@/domain/types';
 
 const CHANNEL = 'daily-log';
 
@@ -28,22 +28,23 @@ export async function askPermission(): Promise<boolean> {
 }
 
 type Input = {
-  plan: Plan | null;
+  plans: PlanVersion[];
   reminder: ReminderSettings;
   schedule: MetricSchedule;
   sets: SetLog[];
   cardio: CardioLog[];
   metrics: MetricLog[];
+  meals: MealLog[];
 };
 
-async function replan({ plan, reminder, ...logs }: Input) {
+async function replan({ reminder, ...logs }: Input) {
   await Notifications.cancelAllScheduledNotificationsAsync();
-  if (!plan || !reminder.enabled) return;
+  if (logs.plans.length === 0 || !reminder.enabled) return;
   const now = new Date();
   const upcoming = planReminders(
     { date: toKey(now), hour: now.getHours(), minute: now.getMinutes() },
     reminder,
-    { plan, ...logs },
+    logs,
   );
   for (const { date, body } of upcoming) {
     const when = fromKey(date);

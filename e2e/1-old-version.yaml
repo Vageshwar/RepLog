@@ -1,4 +1,4 @@
-# Monday morning, fresh install: set up, log a set and the waist, turn reminders on.
+# Monday, on version 0.1.0: set up, log a set and the waist, turn reminders on.
 appId: com.vageshwar.replog
 ---
 - launchApp:
@@ -42,11 +42,10 @@ appId: com.vageshwar.replog
     text: Log set
     index: 0
 - assertVisible: 40 kilos for 10 reps.*
-- takeScreenshot: today
+- takeScreenshot: old-today
 - tapOn: Settings
 - tapOn:
     id: reminder-switch
 - assertVisible:
     id: reminder-switch
     checked: true
-- takeScreenshot: settings

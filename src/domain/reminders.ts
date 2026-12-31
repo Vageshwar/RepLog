@@ -1,5 +1,6 @@
 import { addDays, daysBetween, weekdayIndex } from './dates';
-import type { CardioLog, MetricId, MetricLog, MetricSchedule, Plan, SetLog } from './types';
+import { planOn } from './plan';
+import type { CardioLog, MealLog, MetricId, MetricLog, MetricSchedule, PlanVersion, SetLog } from './types';
 
 export const METRICS: Record<MetricId, { label: string; unit: string }> = {
   weight: { label: 'Weight', unit: 'kg' },
@@ -12,7 +13,10 @@ export const METRIC_IDS = Object.keys(METRICS) as MetricId[];
 
 export const DEFAULT_SCHEDULE: MetricSchedule = { weight: 1, waist: 7, chest: 0, arm: 0, thigh: 0 };
 
-type Logs = { plan: Plan; schedule: MetricSchedule; sets: SetLog[]; cardio: CardioLog[]; metrics: MetricLog[] };
+type Logs = {
+  plans: PlanVersion[]; schedule: MetricSchedule; sets: SetLog[];
+  cardio: CardioLog[]; metrics: MetricLog[]; meals: MealLog[];
+};
 
 /** Metrics that are due on `date` and have no entry for it. */
 export function dueMetrics(date: string, { schedule, metrics }: Pick<Logs, 'schedule' | 'metrics'>): MetricId[] {
@@ -25,13 +29,26 @@ export function dueMetrics(date: string, { schedule, metrics }: Pick<Logs, 'sche
   });
 }
 
+/**
+ * Food, water and steps are optional, so only people who are using them get asked:
+ * logged in the three days before, but not on the day itself.
+ */
+function lapsed(date: string, dates: string[]): boolean {
+  if (dates.includes(date)) return false;
+  return dates.some((d) => d < date && daysBetween(d, date) <= 3);
+}
+
 const list = (xs: string[]) =>
   xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 
 /** What to say on `date`, or null when nothing is missing. */
 export function reminderFor(date: string, logs: Logs): string | null {
   const missing = dueMetrics(date, logs).map((id) => METRICS[id].label.toLowerCase());
-  const day = logs.plan[weekdayIndex(date)];
+  const daily = (id: string) => logs.metrics.filter((m) => m.metric === id).map((m) => m.date);
+  if (lapsed(date, logs.meals.map((m) => m.date))) missing.push('food');
+  if (lapsed(date, daily('water'))) missing.push('water');
+  if (lapsed(date, daily('steps'))) missing.push('steps');
+  const day = planOn(logs.plans, date)?.[weekdayIndex(date)];
   if (day?.kind === 'lift' && !logs.sets.some((s) => s.date === date)) missing.unshift(`${day.name.toLowerCase()} workout`);
   if (day?.kind === 'cardio' && !logs.cardio.some((c) => c.date === date)) missing.unshift('cardio');
   return missing.length > 0 ? `Not logged yet: ${list(missing)}.` : null;

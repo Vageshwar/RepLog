@@ -1,0 +1,22 @@
+# Someone new sets the app up from scratch on this version.
+appId: com.vageshwar.replog
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Set up your training
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: Weight now
+    centerElement: true
+- tapOn:
+    id: Weight now
+- inputText: "80"
+- hideKeyboard
+- scrollUntilVisible:
+    element: Build my week
+- tapOn: Build my week
+- extendedWaitUntil:
+    visible: Time to measure
+    timeout: 20000

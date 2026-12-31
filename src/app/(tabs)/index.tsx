@@ -1,10 +1,13 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { getExercise } from '@/data/library';
 import { useStore } from '@/db/store';
-import { pretty, weekdayIndex } from '@/domain/dates';
+import { weekdayIndex } from '@/domain/dates';
+import { planOn, withSwaps } from '@/domain/plan';
 import { METRICS, dueMetrics } from '@/domain/reminders';
 import type { MetricId, PlannedExercise, SetLog } from '@/domain/types';
+import { DateBar } from '@/ui/DateBar';
 import { Body, Button, Card, Field, H1, H2, Muted, Row, Screen, parseNumber } from '@/ui/kit';
 import { C } from '@/ui/theme';
 
@@ -30,14 +33,19 @@ function Plates({ sets, planned }: { sets: SetLog[]; planned: number }) {
   );
 }
 
-function Lift({ item }: { item: PlannedExercise }) {
-  const { sets, today, addSet } = useStore();
+/** The dataset's photos have unclear rights, so we send people to an image search instead. */
+const showMe = (name: string) =>
+  Linking.openURL(`https://www.google.com/search?udm=2&q=${encodeURIComponent(`${name} gym exercise`)}`);
+
+function Lift({ item }: { item: PlannedExercise & { plannedId: string } }) {
+  const { sets, date, addSet, swapFor } = useStore();
   const exercise = getExercise(item.exerciseId);
   const mine = sets.filter((x) => x.exerciseId === item.exerciseId);
-  const done = mine.filter((x) => x.date === today);
-  const previous = mine.filter((x) => x.date < today);
+  const done = mine.filter((x) => x.date === date);
+  const previous = mine.filter((x) => x.date < date);
   const lastDate = previous.at(-1)?.date;
   const last = previous.filter((x) => x.date === lastDate);
+  const swapped = item.exerciseId !== item.plannedId;
   const bodyweight = exercise?.equipment === 'body only';
 
   const [weight, setWeight] = useState(() => String((done.at(-1) ?? last.at(-1))?.weightKg || ''));
@@ -49,16 +57,23 @@ function Lift({ item }: { item: PlannedExercise }) {
 
   return (
     <Card>
-      <Row between>
-        <View style={{ flex: 1 }}>
+      <View>
           <H2>{exercise?.name ?? item.exerciseId}</H2>
+          {swapped ? <Muted>Instead of {getExercise(item.plannedId)?.name}, this day only</Muted> : null}
           <Muted>
             {item.sets} sets of {item.repMin}–{item.repMax}
             {last.length > 0 ? `. Last time ${last.map((x) => (x.weightKg > 0 ? `${x.weightKg}×${x.reps}` : x.reps)).join(', ')}` : ''}
           </Muted>
-        </View>
-        <Button kind="quiet" label={open ? 'Hide' : 'How'} a11y={`How to do ${exercise?.name}`} onPress={() => setOpen(!open)} />
-      </Row>
+      </View>
+      <View style={s.actions}>
+        <Button kind="quiet" label={open ? 'Hide steps' : 'Steps'} a11y={`Steps for ${exercise?.name}`} onPress={() => setOpen(!open)} />
+        <Button kind="quiet" label="Show me" a11y={`Show me photos of ${exercise?.name}`} onPress={() => showMe(exercise?.name ?? '')} />
+        {swapped ? (
+          <Button kind="quiet" label="Undo swap" onPress={() => swapFor(date, item.plannedId, item.plannedId)} />
+        ) : (
+          <Button kind="quiet" label="Swap" a11y={`Swap ${exercise?.name} for this day`} onPress={() => router.push({ pathname: '/exercises', params: { date, planned: item.plannedId } })} />
+        )}
+      </View>
       {open ? exercise?.instructions.map((line, i) => <Muted key={i}>{i + 1}. {line}</Muted>) : null}
       <Plates sets={done} planned={item.sets} />
       <View style={s.entry}>
@@ -91,8 +106,8 @@ function Metric({ id }: { id: MetricId }) {
 }
 
 function Cardio({ target }: { target: number }) {
-  const { cardio, today, setCardio } = useStore();
-  const logged = cardio.find((c) => c.date === today)?.minutes;
+  const { cardio, date, setCardio } = useStore();
+  const logged = cardio.find((c) => c.date === date)?.minutes;
   const [text, setText] = useState(String(target));
   const value = parseNumber(text);
   if (logged) {
@@ -117,29 +132,30 @@ function Cardio({ target }: { target: number }) {
 }
 
 export default function Today() {
-  const { plan, today, schedule, metrics } = useStore();
-  const day = plan?.[weekdayIndex(today)];
-  const due = dueMetrics(today, { schedule, metrics });
+  const { plans, swaps, date, schedule, metrics } = useStore();
+  const day = planOn(plans, date)?.[weekdayIndex(date)];
+  const due = dueMetrics(date, { schedule, metrics });
   return (
     <Screen>
       <View>
-        <Muted>{pretty(today)}</Muted>
+        <DateBar />
         <H1>{day?.name ?? 'Rest'}</H1>
       </View>
       {due.length > 0 ? (
         <Card accent={C.yellow}>
-          <H2>Measure today</H2>
-          {due.map((id) => <Metric key={id} id={id} />)}
+          <H2>Time to measure</H2>
+          {due.map((id) => <Metric key={`${date}-${id}`} id={id} />)}
         </Card>
       ) : null}
-      {day?.kind === 'lift' ? day.exercises.map((e) => <Lift key={`${today}-${e.exerciseId}`} item={e} />) : null}
-      {day?.kind === 'cardio' ? <Cardio key={today} target={day.minutes} /> : null}
-      {day?.kind === 'rest' ? <Card><Body>Nothing to lift today. A walk is plenty.</Body></Card> : null}
+      {day?.kind === 'lift' ? withSwaps(day.exercises, swaps, date).map((e) => <Lift key={`${date}-${e.exerciseId}`} item={e} />) : null}
+      {day?.kind === 'cardio' ? <Cardio key={date} target={day.minutes} /> : null}
+      {day?.kind === 'rest' ? <Card><Body>Nothing to lift. A walk is plenty.</Body></Card> : null}
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
+  actions: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -14 },
   entry: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   plates: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   plate: { width: 58, height: 58, borderRadius: 29, borderWidth: 2, borderStyle: 'dashed', borderColor: C.line, alignItems: 'center', justifyContent: 'center' },

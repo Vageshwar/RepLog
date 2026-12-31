@@ -1,10 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 import { getExercise } from '@/data/library';
 import { useStore } from '@/db/store';
-import { pretty } from '@/domain/dates';
+import { addDays, pretty } from '@/domain/dates';
 import { getInsights, weekProgress, type Insight } from '@/domain/insights';
 import { METRICS, METRIC_IDS } from '@/domain/reminders';
-import type { MetricId } from '@/domain/types';
+import type { DailyId, MetricId } from '@/domain/types';
 import { Body, Card, H1, H2, Muted, Row, Screen } from '@/ui/kit';
 import { C } from '@/ui/theme';
 
@@ -44,9 +44,22 @@ function Trend({ id }: { id: MetricId }) {
 }
 
 export default function Progress() {
-  const { profile, plan, sets, cardio, metrics, today } = useStore();
+  const { profile, plan, sets, cardio, metrics, meals, targets, today } = useStore();
   if (!profile || !plan) return null;
-  const insights = getInsights({ today, profile, plan, sets, cardio, metrics, exercise: getExercise });
+  const insights = getInsights({ today, profile, plan, sets, cardio, metrics, meals, proteinTarget: targets.protein, exercise: getExercise });
+  const since = addDays(today, -6);
+  // Only days with an entry count. A day nobody logged isn't a day of zero.
+  const average = (rows: { date: string; value: number }[]) => {
+    const days = new Map<string, number>();
+    for (const r of rows) if (r.date >= since && r.date <= today) days.set(r.date, (days.get(r.date) ?? 0) + r.value);
+    return days.size > 0 ? Math.round([...days.values()].reduce((a, b) => a + b, 0) / days.size) : null;
+  };
+  const daily = (id: DailyId) => average(metrics.filter((m) => m.metric === id));
+  const habits = [
+    { label: 'Protein', value: average(meals.map((m) => ({ date: m.date, value: m.protein }))), target: `${targets.protein} g` },
+    { label: 'Water', value: daily('water'), target: `${targets.water} ml` },
+    { label: 'Steps', value: daily('steps'), target: String(targets.steps) },
+  ].filter((h) => h.value !== null);
   const week = weekProgress({ today, plan, sets, cardio });
   return (
     <Screen>
@@ -62,6 +75,17 @@ export default function Progress() {
       ) : (
         <Card><Muted>Insights show up after about two weeks of weigh-ins, or three sessions of the same lift.</Muted></Card>
       )}
+      {habits.length > 0 ? (
+        <Card>
+          <H2>Daily average, last 7 days</H2>
+          {habits.map((h) => (
+            <Row key={h.label} between>
+              <Body>{h.label}</Body>
+              <Muted>{h.value} of {h.target}</Muted>
+            </Row>
+          ))}
+        </Card>
+      ) : null}
       {METRIC_IDS.map((id) => <Trend key={id} id={id} />)}
     </Screen>
   );

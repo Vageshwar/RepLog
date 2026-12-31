@@ -1,0 +1,59 @@
+# Still Monday, updated in place: the old log survived, and the new features work on it.
+appId: com.vageshwar.replog
+---
+- launchApp
+- extendedWaitUntil:
+    visible: 40 kilos for 10 reps.*
+    timeout: 60000
+- assertNotVisible: Time to measure
+# Swap for today only, then log to it.
+- scrollUntilVisible:
+    element: Swap Standing Military Press for this day
+- tapOn: Swap Standing Military Press for this day
+- tapOn: Dumbbell Shoulder Press.*
+- extendedWaitUntil:
+    visible: Instead of Standing Military Press, this day only
+    timeout: 10000
+- takeScreenshot: today
+- tapOn: Food
+- tapOn: "\\+250 ml"
+- tapOn: "\\+250 ml"
+- tapOn: "\\+500 ml"
+- assertVisible: 1000 of 2500 ml
+- scrollUntilVisible:
+    element:
+      id: Food name
+    centerElement: true
+- tapOn:
+    id: Food name
+- inputText: Rice
+- hideKeyboard
+- scrollUntilVisible:
+    element: Save without logging
+- tapOn:
+    id: Calories
+- inputText: "130"
+- hideKeyboard
+- tapOn:
+    id: Protein, g
+- inputText: "2.7"
+- hideKeyboard
+- scrollUntilVisible:
+    element: Save without logging
+- tapOn: Save without logging
+- scrollUntilVisible:
+    element: Rice.*
+    direction: UP
+    centerElement: true
+- tapOn: Rice.*
+- tapOn:
+    id: How much
+- eraseText
+- inputText: "300"
+- hideKeyboard
+- tapOn: Log Rice
+- scrollUntilVisible:
+    element: Rice, 300 g
+    direction: UP
+- assertVisible: 390 kcal logged
+- takeScreenshot: food

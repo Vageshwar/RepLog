@@ -1,0 +1,32 @@
+# A new phone: the welcome screen restores a backup file, and a new one can be saved.
+appId: com.vageshwar.replog
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Set up your training
+    timeout: 60000
+- scrollUntilVisible:
+    element: Restore a backup instead
+- tapOn: Restore a backup instead
+- runFlow:
+    when:
+      notVisible: replog-backup.json
+    commands:
+      - tapOn: Show roots
+      - tapOn: Downloads
+- tapOn: replog-backup.json
+- extendedWaitUntil:
+    visible: 5 kilos for 8 reps.*
+    timeout: 20000
+- tapOn: Food
+- scrollUntilVisible:
+    element: Paneer.*
+- tapOn: Settings
+- scrollUntilVisible:
+    element: Save a backup
+- tapOn: Save a backup
+- extendedWaitUntil:
+    visible: .*replog-backup-2027.*
+    timeout: 15000
+- takeScreenshot: share-backup
