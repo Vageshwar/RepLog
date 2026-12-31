@@ -34,6 +34,8 @@ Reminder text is scheduled up to a week ahead and replanned after every log, bec
 
 ## Next
 
+See [the version 1 spec](docs/SPEC.md) for what is agreed and what is left. Also on the list:
+
 - Edit sets, reps and cardio minutes in the plan
 - Log or correct a past day
 - Share a plan with someone else
