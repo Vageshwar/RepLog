@@ -1,0 +1,149 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { getExercise } from '@/data/library';
+import { useStore } from '@/db/store';
+import { pretty, weekdayIndex } from '@/domain/dates';
+import { METRICS, dueMetrics } from '@/domain/reminders';
+import type { MetricId, PlannedExercise, SetLog } from '@/domain/types';
+import { Body, Button, Card, Field, H1, H2, Muted, Row, Screen, parseNumber } from '@/ui/kit';
+import { C } from '@/ui/theme';
+
+/** One plate per set. It fills in when the set is logged; tap a filled plate to undo it. */
+function Plates({ sets, planned }: { sets: SetLog[]; planned: number }) {
+  const { removeSet } = useStore();
+  const empty = Math.max(0, planned - sets.length);
+  return (
+    <View style={s.plates}>
+      {sets.map((x) => (
+        <Pressable
+          key={x.id}
+          accessibilityRole="button"
+          accessibilityLabel={`${x.weightKg} kilos for ${x.reps} reps. Remove this set`}
+          onPress={() => removeSet(x.id)}
+          style={[s.plate, s.plateDone]}>
+          <Text style={s.plateReps}>{x.reps}</Text>
+          <Text style={s.plateKg}>{x.weightKg > 0 ? `${x.weightKg} kg` : 'reps'}</Text>
+        </Pressable>
+      ))}
+      {Array.from({ length: empty }, (_, i) => <View key={`e${i}`} style={s.plate} />)}
+    </View>
+  );
+}
+
+function Lift({ item }: { item: PlannedExercise }) {
+  const { sets, today, addSet } = useStore();
+  const exercise = getExercise(item.exerciseId);
+  const mine = sets.filter((x) => x.exerciseId === item.exerciseId);
+  const done = mine.filter((x) => x.date === today);
+  const previous = mine.filter((x) => x.date < today);
+  const lastDate = previous.at(-1)?.date;
+  const last = previous.filter((x) => x.date === lastDate);
+  const bodyweight = exercise?.equipment === 'body only';
+
+  const [weight, setWeight] = useState(() => String((done.at(-1) ?? last.at(-1))?.weightKg || ''));
+  const [reps, setReps] = useState('');
+  const [open, setOpen] = useState(false);
+  const kg = weight.trim() === '' && bodyweight ? 0 : parseNumber(weight);
+  const count = parseNumber(reps);
+  const valid = kg !== null && kg <= 1000 && count !== null && Number.isInteger(count) && count > 0 && count <= 200;
+
+  return (
+    <Card>
+      <Row between>
+        <View style={{ flex: 1 }}>
+          <H2>{exercise?.name ?? item.exerciseId}</H2>
+          <Muted>
+            {item.sets} sets of {item.repMin}–{item.repMax}
+            {last.length > 0 ? `. Last time ${last.map((x) => (x.weightKg > 0 ? `${x.weightKg}×${x.reps}` : x.reps)).join(', ')}` : ''}
+          </Muted>
+        </View>
+        <Button kind="quiet" label={open ? 'Hide' : 'How'} a11y={`How to do ${exercise?.name}`} onPress={() => setOpen(!open)} />
+      </Row>
+      {open ? exercise?.instructions.map((line, i) => <Muted key={i}>{i + 1}. {line}</Muted>) : null}
+      <Plates sets={done} planned={item.sets} />
+      <View style={s.entry}>
+        <Field label={bodyweight ? 'Added kg' : 'Weight, kg'} value={weight} onChangeText={setWeight} keyboardType="decimal-pad" />
+        <Field label="Reps" value={reps} onChangeText={setReps} keyboardType="number-pad" />
+        <Button
+          label="Log set"
+          disabled={!valid}
+          onPress={async () => {
+            if (kg === null || count === null) return;
+            await addSet(item.exerciseId, kg, count);
+            setReps('');
+          }}
+        />
+      </View>
+    </Card>
+  );
+}
+
+function Metric({ id }: { id: MetricId }) {
+  const { setMetric } = useStore();
+  const [text, setText] = useState('');
+  const value = parseNumber(text);
+  return (
+    <View style={s.entry}>
+      <Field label={METRICS[id].label} suffix={METRICS[id].unit} value={text} onChangeText={setText} keyboardType="decimal-pad" />
+      <Button label="Save" a11y={`Save ${METRICS[id].label}`} disabled={!value || value > 400} onPress={() => value && setMetric(id, value)} />
+    </View>
+  );
+}
+
+function Cardio({ target }: { target: number }) {
+  const { cardio, today, setCardio } = useStore();
+  const logged = cardio.find((c) => c.date === today)?.minutes;
+  const [text, setText] = useState(String(target));
+  const value = parseNumber(text);
+  if (logged) {
+    return (
+      <Card accent={C.green}>
+        <Row between>
+          <Body>{logged} minutes of cardio done</Body>
+          <Button kind="quiet" label="Undo" onPress={() => setCardio(0)} />
+        </Row>
+      </Card>
+    );
+  }
+  return (
+    <Card>
+      <Body>Aim for {target} minutes. Incline walking, cycling and rowing all count.</Body>
+      <View style={s.entry}>
+        <Field label="Minutes" value={text} onChangeText={setText} keyboardType="number-pad" />
+        <Button label="Log cardio" disabled={!value || !Number.isInteger(value) || value > 600} onPress={() => value && setCardio(value)} />
+      </View>
+    </Card>
+  );
+}
+
+export default function Today() {
+  const { plan, today, schedule, metrics } = useStore();
+  const day = plan?.[weekdayIndex(today)];
+  const due = dueMetrics(today, { schedule, metrics });
+  return (
+    <Screen>
+      <View>
+        <Muted>{pretty(today)}</Muted>
+        <H1>{day?.name ?? 'Rest'}</H1>
+      </View>
+      {due.length > 0 ? (
+        <Card accent={C.yellow}>
+          <H2>Measure today</H2>
+          {due.map((id) => <Metric key={id} id={id} />)}
+        </Card>
+      ) : null}
+      {day?.kind === 'lift' ? day.exercises.map((e) => <Lift key={`${today}-${e.exerciseId}`} item={e} />) : null}
+      {day?.kind === 'cardio' ? <Cardio key={today} target={day.minutes} /> : null}
+      {day?.kind === 'rest' ? <Card><Body>Nothing to lift today. A walk is plenty.</Body></Card> : null}
+    </Screen>
+  );
+}
+
+const s = StyleSheet.create({
+  entry: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  plates: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  plate: { width: 58, height: 58, borderRadius: 29, borderWidth: 2, borderStyle: 'dashed', borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  plateDone: { backgroundColor: C.blue, borderColor: C.blue, borderStyle: 'solid' },
+  plateReps: { color: '#FFF', fontSize: 18, lineHeight: 20, fontWeight: '800' },
+  plateKg: { color: '#FFF', fontSize: 11 },
+});
