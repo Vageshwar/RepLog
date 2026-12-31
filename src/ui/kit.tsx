@@ -1,17 +1,20 @@
 import type { PropsWithChildren, ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type TextProps } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type TextProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from './theme';
 
 export function Screen({ children }: PropsWithChildren) {
   const { top, bottom } = useSafeAreaInsets();
   return (
-    <ScrollView
-      style={{ backgroundColor: C.bg }}
-      contentContainerStyle={[s.screen, { paddingTop: top + 20, paddingBottom: bottom + 40 }]}
-      keyboardShouldPersistTaps="handled">
-      {children}
-    </ScrollView>
+    // The top inset sits outside the scroll area, so content can't slide under the status bar.
+    // The window no longer shrinks for the keyboard on Android, so make room for it here.
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: C.bg, paddingTop: top }}>
+      <ScrollView
+        contentContainerStyle={[s.screen, { paddingTop: 20, paddingBottom: bottom + 40 }]}
+        keyboardShouldPersistTaps="handled">
+        {children}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

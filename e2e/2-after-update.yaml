@@ -26,6 +26,10 @@ appId: com.vageshwar.replog
     centerElement: true
 - tapOn:
     id: Food name
+# The keyboard must not cover the box being typed in.
+- assertVisible:
+    id: Food name
+- takeScreenshot: keyboard
 - inputText: Rice
 - hideKeyboard
 - scrollUntilVisible:
@@ -42,10 +46,10 @@ appId: com.vageshwar.replog
     element: Save without logging
 - tapOn: Save without logging
 - scrollUntilVisible:
-    element: Rice.*
+    element: .*100 g. 2.7 g protein.*
     direction: UP
     centerElement: true
-- tapOn: Rice.*
+- tapOn: .*100 g. 2.7 g protein.*
 - tapOn:
     id: How much
 - eraseText

@@ -24,7 +24,9 @@ adb shell settings put global auto_time_zone 0
 adb uninstall com.vageshwar.replog || true
 adb install "$old"
 
-flow() { maestro test --test-output-dir "$out" "$here/$1.yaml"; }
+# Carry on after a failure, so one run reports everything that is wrong.
+failed=()
+flow() { maestro test --test-output-dir "$out" "$here/$1.yaml" || failed+=("$1"); }
 
 clock 010409002027.00   # Monday 4 January 2027, 09:00
 flow 1-old-version
@@ -42,14 +44,17 @@ for _ in $(seq 60); do
   if adb shell dumpsys notification --noredact | grep -F "$expected"; then arrived=1; break; fi
   sleep 5
 done
-if [[ -z ${arrived:-} ]]; then
-  echo 'The reminder never arrived'
+if [[ -n ${arrived:-} ]]; then
+  echo 'Reminder arrived with the right text'
+else
+  echo 'The reminder never arrived. Notifications showing:'
+  adb shell dumpsys notification --noredact | grep 'Not logged yet' || true
   adb shell dumpsys alarm | grep -A3 com.vageshwar.replog || true
-  exit 1
+  failed+=(reminder)
 fi
-echo 'Reminder arrived with the right text'
 
 adb push "$here/replog-backup.json" /sdcard/Download/replog-backup.json
 flow 4-backup
 flow 5-fresh-install
+if (( ${#failed[@]} )); then echo "Failed: ${failed[*]}"; exit 1; fi
 echo 'All end-to-end tests passed'
