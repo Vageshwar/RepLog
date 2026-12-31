@@ -40,7 +40,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Build the APK
         working-directory: android
-        run: ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,x86_64
+        # Gradle hung once on a build that normally takes 12 minutes, so stop early and retry.
+        run: |
+          build() { timeout -k 30 22m ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,x86_64; }
+          build || { code=$?; [[ $code == 124 || $code == 137 ]] && build; }
       - run: cp android/app/build/outputs/apk/release/app-release.apk replog.apk
       - uses: actions/upload-artifact@v7
         with:
