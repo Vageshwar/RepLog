@@ -38,7 +38,8 @@ flow 3-next-day
 
 # Cardio is logged and waist isn't due. Food and water were used yesterday, not today.
 expected='Not logged yet: weight, food and water.'
-clock 010520592027.40   # Tuesday, 20:59:40
+# Android may hold a 21:00 reminder for up to an hour, so go to the end of that window.
+clock 010522002027.30   # Tuesday, 22:00:30
 echo 'Waiting for the 21:00 reminder'
 for _ in $(seq 60); do
   if adb shell dumpsys notification --noredact | grep -F "$expected"; then arrived=1; break; fi

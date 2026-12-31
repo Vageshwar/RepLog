@@ -57,7 +57,7 @@ appId: com.vageshwar.replog
 - hideKeyboard
 - tapOn: Log Rice
 - scrollUntilVisible:
-    element: Rice, 300 g
+    element: 390 kcal logged
     direction: UP
-- assertVisible: 390 kcal logged
+- assertVisible: Rice, 300 g
 - takeScreenshot: food

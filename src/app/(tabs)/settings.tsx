@@ -93,7 +93,7 @@ export default function Settings() {
           <H2>Evening reminder</H2>
           <Switch testID="reminder-switch" accessibilityLabel="Evening reminder" value={reminder.enabled} onValueChange={toggle} trackColor={{ true: C.blue }} />
         </Row>
-        <Muted>You only hear about what is missing that day. No message if everything is logged.</Muted>
+        <Muted>You only hear about what is missing that day. No message if everything is logged. Your phone may deliver it up to an hour late to save battery.</Muted>
         {blocked ? <Body style={{ color: C.red }}>Notifications are blocked. Allow them for RepLog in your phone settings.</Body> : null}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
           <Field label="Time, 24 hour" value={time} onChangeText={setTime} placeholder="21:00" />
